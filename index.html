@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#005293">
+    <title>Live Object Detection · TUM MCV</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="infer.js"></script>
+  </head>
+  <body>
+    <main class="app">
+      <header class="hero">
+        <h1>Live Object Detection</h1>
+        <p class="lead">EfficientDet-Lite0 INT8 · COCO</p>
+      </header>
+
+      <section class="card" aria-label="Object detection demo">
+        <div id="stage" class="stage">
+          <video id="video" autoplay playsinline muted aria-label="Live camera preview"></video>
+          <img id="photo" alt="Selected test photo" hidden>
+          <canvas id="overlay" aria-label="Detection overlay"></canvas>
+          <span id="modeBadge" class="mode-badge">Camera starting…</span>
+          <div id="stageMessage" class="stage-message">Starting camera…</div>
+        </div>
+
+        <div id="httpsWarning" class="warning" role="alert" hidden>
+          <strong>Camera access requires HTTPS.</strong>
+          Open this page over HTTPS (or localhost) to use live detection. Test Photo still works.
+        </div>
+        <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+
+        <div class="status-bar" aria-live="polite">
+          <span class="status-item">
+            <span id="modelDot" class="status-dot loading" aria-hidden="true"></span>
+            <span id="modelStatus">Model: Loading…</span>
+          </span>
+          <span id="latency" class="status-item">Inference: — ms</span>
+          <span id="fps" class="status-item">FPS: —</span>
+        </div>
+
+        <div class="controls">
+          <div class="button-row">
+            <button id="startButton" class="button primary" type="button" disabled>Start Live Detection</button>
+            <button id="toggleButton" class="button secondary" type="button" disabled>Toggle Front/Back</button>
+            <label class="button secondary file-button">
+              <span>Test Photo</span>
+              <input id="photoInput" type="file" accept="image/*">
+            </label>
+          </div>
+
+          <label class="threshold-control" for="threshold">
+            <span>Confidence threshold</span>
+            <output id="thresholdValue" for="threshold">0.35</output>
+            <input id="threshold" type="range" min="0.05" max="0.9" step="0.05" value="0.35">
+          </label>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
