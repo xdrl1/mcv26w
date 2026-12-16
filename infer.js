@@ -15,11 +15,11 @@ function setModelStatus(kind, text) { modelDot.className = `status-dot ${kind}`;
 function showMessage(text, isError = false, kind = 'info') { message.textContent = text; message.classList.toggle('error', isError); message.hidden = false; messageKind = kind; }
 function hideMessage() { message.hidden = true; messageKind = ''; }
 function updateModeUi() {
-  modeBadge.textContent = photoActive ? 'Test photo' : !hasMediaDevices ? 'Camera unavailable' : cameraSwitching ? 'Switching camera…' : cameraReady ? 'Live camera' : 'Camera starting…';
+  modeBadge.textContent = photoActive ? 'Test photo' : !model ? 'Loading model…' : !hasMediaDevices ? 'Camera unavailable' : cameraSwitching ? 'Switching camera…' : cameraReady ? 'Live camera' : 'Camera starting…';
   stageMessage.hidden = photoActive || cameraReady;
-  stageMessage.textContent = !hasMediaDevices ? 'Camera requires HTTPS — choose Test Photo below.' : cameraProblem || (cameraSwitching ? 'Switching camera…' : 'Starting camera…');
+  stageMessage.textContent = !model ? 'Loading model…' : !hasMediaDevices ? 'Camera requires HTTPS — choose Test Photo below.' : cameraProblem || (cameraSwitching ? 'Switching camera…' : 'Starting camera…');
   startButton.textContent = liveRunning ? 'Pause Live Detection' : 'Start Live Detection';
-  startButton.disabled = !liveRunning && !(model && cameraReady); toggleButton.disabled = !hasMediaDevices || cameraSwitching;
+  startButton.disabled = !liveRunning && !(model && cameraReady); toggleButton.disabled = !model || !hasMediaDevices || cameraSwitching;
 }
 function drawOverlay() {
   const width = stage.clientWidth, height = stage.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -129,6 +129,7 @@ async function compileModelBytes(bytes, label) {
   if (messageKind === 'model') hideMessage();
   setModelStatus('ready', `Model: ${label}`);
   if (photoActive && photoReady) requestPhoto();
+  else if (hasMediaDevices && !stream && !cameraSwitching) startCamera(facingMode);
 }
 async function loadModel() {
   try {
@@ -177,5 +178,5 @@ thresholdInput.addEventListener('input', () => {
 video.addEventListener('loadedmetadata', () => { if (stream) { cameraReady = video.videoWidth > 0; updateModeUi(); requestLiveFrame(); } });
 window.addEventListener('resize', drawOverlay);
 window.addEventListener('beforeunload', () => { stopLiveLoop(); stopStream(); if (photoUrl) URL.revokeObjectURL(photoUrl); });
-if (hasMediaDevices) startCamera(facingMode); else { warning.hidden = false; updateModeUi(); }
+if (!hasMediaDevices) warning.hidden = false;
 loadModel();
