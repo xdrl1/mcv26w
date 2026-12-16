@@ -1,10 +1,14 @@
-# Live Object Detection — GitHub Pages Template
+# Live Object Detection (LiteRT.js)
 
-Standalone browser object detection app for `efficientdet_int8.tflite` (exported from `Course4_ModelCompression/litert/2_detection_quantization.ipynb` with LiteRT).
+Browser object detection app for `efficientdet_int8.tflite` (exported from `Course4_ModelCompression/litert/2_detection_quantization.ipynb` with LiteRT).
 
-## Deploy on GitHub Pages
+## For Students (Zero Setup)
 
-1. **Fork** this repository on GitHub (or push the files in this folder to a new public GitHub repository).
-2. **Replace the model (optional):** upload your quantized `efficientdet_int8.tflite` to the repository root and commit.
-3. **Enable GitHub Pages:** go to **Settings → Pages → Build and deployment → Source: Deploy from a branch**, select **`main`** and **`/ (root)`**, and click **Save**.
-4. Wait ~30 seconds, then open `https://<username>.github.io/<repo>/` on your iPhone or Android phone.
+Open the hosted HTTPS page on your phone or laptop:
+- Tap **Start Live Detection** (or **Test Photo**) to run the default `efficientdet_int8.tflite`.
+- Tap **Load .tflite** to load your own quantized `.tflite` file directly from your device—it compiles and runs locally in the browser without forking or hosting anything.
+
+## Hosting on GitHub Pages / GitLab Pages
+
+- **GitHub Pages:** push this folder to a public repo → **Settings → Pages → Deploy from a branch (`main`, `/ (root)`)**.
+
