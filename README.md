@@ -1,10 +1,6 @@
-<<<<<<< HEAD
-# Live Object Detection (LiteRT.js)
-=======
-# Live Object Detection 
+# Live Object Detection
 
 This is a GitHub Pages template.
->>>>>>> cd3bae49e18ac7d393c1b42e817f352c93bcc4f3
 
 Browser object detection app for `efficientdet_int8.tflite` (exported from `Course4_ModelCompression/litert/2_detection_quantization.ipynb` with LiteRT).
 
