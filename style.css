@@ -204,7 +204,7 @@ h1 {
 .button-row {
   display: grid;
   gap: 10px;
-  grid-template-columns: 1.25fr 1fr 1fr;
+  grid-template-columns: repeat(4, 1fr);
 }
 
 .button {
@@ -244,11 +244,13 @@ h1 {
   border-color: #9dbfe0;
 }
 
-.button:disabled {
+.button:disabled,
+.button.disabled {
   background: #dfe6ed;
   border-color: #dfe6ed;
   color: #7a8998;
   cursor: not-allowed;
+  pointer-events: none;
 }
 
 .file-button {

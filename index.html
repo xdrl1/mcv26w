@@ -41,15 +41,15 @@
 
         <div class="controls">
           <div class="button-row">
-            <button id="startButton" class="button primary" type="button" disabled>Start Live Detection</button>
-            <button id="toggleButton" class="button secondary" type="button" disabled>Toggle Front/Back</button>
-            <label class="button secondary file-button">
-              <span>Test Photo</span>
-              <input id="photoInput" type="file" accept="image/*">
-            </label>
-            <label class="button secondary file-button">
+            <label id="modelButton" class="button primary file-button">
               <span>Load .tflite</span>
               <input id="modelInput" type="file" accept=".tflite">
+            </label>
+            <button id="startButton" class="button secondary" type="button" disabled>Start Live Detection</button>
+            <button id="toggleButton" class="button secondary" type="button" disabled>Toggle Front/Back</button>
+            <label id="photoButton" class="button secondary file-button disabled">
+              <span>Test Photo</span>
+              <input id="photoInput" type="file" accept="image/*" disabled>
             </label>
           </div>
 

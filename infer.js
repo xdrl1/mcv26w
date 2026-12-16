@@ -1,25 +1,27 @@
 import { loadLiteRt, loadAndCompile, Tensor } from 'https://cdn.jsdelivr.net/npm/@litertjs/core/+esm';
 import { decodeDetections } from './postprocess.js';
-const INPUT_SIZE = 320, OUTPUT_LENGTH = 19206 * 94, MODEL_URLS = ['./efficientdet_int8.tflite', '../efficientdet_int8.tflite'];
+const INPUT_SIZE = 320, OUTPUT_LENGTH = 19206 * 94, DEFAULT_MODEL_URL = './efficientdet_int8.tflite';
 const $ = (id) => document.getElementById(id);
 const video = $('video'), photo = $('photo'), overlay = $('overlay'), stage = $('stage');
-const startButton = $('startButton'), toggleButton = $('toggleButton'), photoInput = $('photoInput'), modelInput = $('modelInput');
+const startButton = $('startButton'), toggleButton = $('toggleButton'), photoButton = $('photoButton'), photoInput = $('photoInput'), modelInput = $('modelInput');
 const thresholdInput = $('threshold'), thresholdValue = $('thresholdValue'), latency = $('latency'), fps = $('fps');
 const modelDot = $('modelDot'), modelStatus = $('modelStatus'), modeBadge = $('modeBadge'), stageMessage = $('stageMessage');
 const warning = $('httpsWarning'), message = $('message'), ctx = overlay.getContext('2d'), workCanvas = document.createElement('canvas');
 workCanvas.width = workCanvas.height = INPUT_SIZE; const workCtx = workCanvas.getContext('2d', { willReadFrequently: true }), hasMediaDevices = Boolean(navigator.mediaDevices?.getUserMedia);
-let model = null, liteRtReady = null, stream = null, cameraReady = false, cameraSwitching = false, cameraProblem = '', messageKind = '';
+let model = null, modelLoading = false, liteRtReady = null, stream = null, cameraReady = false, cameraSwitching = false, cameraProblem = '', messageKind = '';
 let facingMode = 'environment', cameraRequest = 0, liveRunning = false, rafId = 0, runToken = 0, pendingPhoto = false;
 let inferenceBusy = false, photoActive = false, photoReady = false, photoUrl = '', photoLoadId = 0, displayed = [], lastLiveDone = 0, smoothedFps = 0;
 function setModelStatus(kind, text) { modelDot.className = `status-dot ${kind}`; modelStatus.textContent = text; }
 function showMessage(text, isError = false, kind = 'info') { message.textContent = text; message.classList.toggle('error', isError); message.hidden = false; messageKind = kind; }
 function hideMessage() { message.hidden = true; messageKind = ''; }
 function updateModeUi() {
-  modeBadge.textContent = photoActive ? 'Test photo' : !model ? 'Loading model…' : !hasMediaDevices ? 'Camera unavailable' : cameraSwitching ? 'Switching camera…' : cameraReady ? 'Live camera' : 'Camera starting…';
+  modeBadge.textContent = photoActive ? 'Test photo' : modelLoading ? 'Loading model…' : !model ? 'No model' : !hasMediaDevices ? 'Camera unavailable' : cameraSwitching ? 'Switching camera…' : cameraReady ? 'Live camera' : 'Camera starting…';
   stageMessage.hidden = photoActive || cameraReady;
-  stageMessage.textContent = !model ? 'Loading model…' : !hasMediaDevices ? 'Camera requires HTTPS — choose Test Photo below.' : cameraProblem || (cameraSwitching ? 'Switching camera…' : 'Starting camera…');
+  stageMessage.textContent = modelLoading ? 'Loading model…' : !model ? 'Load a .tflite model to start.' : !hasMediaDevices ? 'Camera requires HTTPS — choose Test Photo below.' : cameraProblem || (cameraSwitching ? 'Switching camera…' : 'Starting camera…');
   startButton.textContent = liveRunning ? 'Pause Live Detection' : 'Start Live Detection';
-  startButton.disabled = !liveRunning && !(model && cameraReady); toggleButton.disabled = !model || !hasMediaDevices || cameraSwitching;
+  startButton.disabled = !liveRunning && !(model && cameraReady);
+  toggleButton.disabled = !model || !hasMediaDevices || cameraSwitching;
+  photoInput.disabled = !model; photoButton.classList.toggle('disabled', !model);
 }
 function drawOverlay() {
   const width = stage.clientWidth, height = stage.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -122,26 +124,33 @@ function ensureLiteRt() {
   return liteRtReady;
 }
 async function compileModelBytes(bytes, label) {
-  setModelStatus('loading', 'Model: Loading…'); updateModeUi();
-  await ensureLiteRt();
-  const nextModel = await loadAndCompile(new Uint8Array(bytes), { accelerator: 'wasm' });
-  const prev = model; model = nextModel; prev?.delete?.();
-  if (messageKind === 'model') hideMessage();
-  setModelStatus('ready', `Model: ${label}`);
-  if (photoActive && photoReady) requestPhoto();
-  else if (hasMediaDevices && !stream && !cameraSwitching) startCamera(facingMode);
-}
-async function loadModel() {
+  modelLoading = true; setModelStatus('loading', 'Model: Loading…'); updateModeUi();
   try {
-    const [, firstResponse] = await Promise.all([ensureLiteRt(), fetch(MODEL_URLS[0])]);
-    let response = firstResponse; if (response.status === 404) response = await fetch(MODEL_URLS[1]);
-    if (!response.ok) throw new Error(`model file returned HTTP ${response.status}`);
+    await ensureLiteRt();
+    const nextModel = await loadAndCompile(new Uint8Array(bytes), { accelerator: 'wasm' });
+    const prev = model; model = nextModel; prev?.delete?.();
+    if (messageKind === 'model') hideMessage();
+    setModelStatus('ready', `Model: ${label}`);
+    if (photoActive && photoReady) requestPhoto();
+    else if (hasMediaDevices && !stream && !cameraSwitching) startCamera(facingMode);
+  } finally { modelLoading = false; updateModeUi(); }
+}
+async function loadDefaultModel() {
+  modelLoading = true; setModelStatus('loading', 'Model: Checking…'); updateModeUi();
+  try {
+    const response = await fetch(DEFAULT_MODEL_URL);
+    if (response.status === 404) {
+      modelLoading = false; setModelStatus('', 'Model: Not loaded'); updateModeUi();
+      return;
+    }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
     await compileModelBytes(await response.arrayBuffer(), 'Ready');
   } catch (error) {
+    modelLoading = false;
     console.error('Model loading failed', error); setModelStatus('error', 'Model: Failed');
     showMessage(`Could not load the model: ${error.message}`, true, 'model');
+    updateModeUi();
   }
-  updateModeUi();
 }
 modelInput.addEventListener('change', async (event) => {
   const file = event.target.files?.[0]; event.target.value = '';
@@ -153,8 +162,8 @@ modelInput.addEventListener('change', async (event) => {
     console.error('Custom model loading failed', error);
     setModelStatus(model ? 'ready' : 'error', model ? 'Model: Ready' : 'Model: Failed');
     showMessage(`Could not load ${file.name}: ${error.message}`, true, 'model');
+    updateModeUi();
   }
-  updateModeUi();
 });
 startButton.addEventListener('click', () => { if (liveRunning) stopLiveLoop(); else startLiveLoop(); });
 const toggleCamera = () => {
@@ -179,4 +188,4 @@ video.addEventListener('loadedmetadata', () => { if (stream) { cameraReady = vid
 window.addEventListener('resize', drawOverlay);
 window.addEventListener('beforeunload', () => { stopLiveLoop(); stopStream(); if (photoUrl) URL.revokeObjectURL(photoUrl); });
 if (!hasMediaDevices) warning.hidden = false;
-loadModel();
+loadDefaultModel();
