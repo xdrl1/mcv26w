@@ -1,4 +1,6 @@
-# Live Object Detection — GitHub Pages Template
+# Live Object Detection 
+
+This is a GitHub Pages template.
 
 Standalone browser object detection app for `efficientdet_int8.tflite` (exported from `Course4_ModelCompression/litert/2_detection_quantization.ipynb` with LiteRT).
 
